@@ -19,7 +19,7 @@ This template implements a **smart proxy** that:
 2. **Intercepts protected routes** based on configurable patterns
 3. **Requires payment** via the x402 protocol for protected routes
 4. **Issues JWT cookies** valid for 1 hour after payment
-5. **Allows access** to protected routes without additional payments during the valid period
+5. **Allows access** to the paid route pattern without additional payments during the valid period
 
 > **Note:** This template is configured for Base Sepolia testnet. For production, update `NETWORK` in `wrangler.jsonc` to a mainnet network (e.g., `"base"`).
 
@@ -320,7 +320,7 @@ The proxy uses a custom JWT implementation built on Web Crypto API:
 4. Client retries request with `X-PAYMENT` header
 5. x402 middleware verifies payment via facilitator
 6. Proxy issues JWT cookie + forwards request to origin
-7. Subsequent requests use cookie (valid for 1 hour) - no payment needed
+7. Subsequent requests to the same route pattern use the cookie (valid for 1 hour) - no payment needed
 8. Origin server receives authenticated requests transparently
 
 **Key insight:** The origin server never knows about the payment logic. It just receives authenticated requests as if the proxy wasn't there.
@@ -355,7 +355,7 @@ Routes matching `PROTECTED_PATTERNS` require payment or a valid authentication c
 
 **With valid cookie:**
 
-- Validates JWT signature and expiration
+- Validates JWT signature, expiration and that it was issued for this route pattern
 - Proxies request to origin immediately (no payment required)
 
 ### Example: `/premium` endpoint

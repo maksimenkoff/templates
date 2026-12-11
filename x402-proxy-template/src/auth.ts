@@ -13,9 +13,13 @@ import type { AppContext } from "./env";
  * and conditionally applies payment middleware only if cookie auth fails
  *
  * @param paymentMiddleware - The payment middleware to apply when no valid cookie exists
+ * @param pattern - Protected route pattern the cookie must have been issued for
  * @returns Combined authentication and payment middleware
  */
-export function requirePaymentOrCookie(paymentMw: MiddlewareHandler) {
+export function requirePaymentOrCookie(
+	paymentMw: MiddlewareHandler,
+	pattern: string
+) {
 	return async (c: Context<AppContext>, next: Next) => {
 		// Check for valid cookie
 		const token = getCookie(c, "auth_token");
@@ -36,8 +40,9 @@ export function requirePaymentOrCookie(paymentMw: MiddlewareHandler) {
 
 			const payload = await verifyJWT(token, jwtSecret);
 
-			// If token is valid, skip payment and go directly to handler
-			if (payload) {
+			// A cookie only covers the route it was paid for, so a payment on a
+			// cheaper route does not unlock a more expensive one.
+			if (payload && payload.pattern === pattern) {
 				c.set("auth", payload);
 				await next(); // Call the handler
 				return;
@@ -105,6 +110,6 @@ export function createProtectedRoute(config: ProtectedRouteConfig) {
 		);
 
 		// Apply the combined auth/payment middleware
-		return await requirePaymentOrCookie(paymentMw)(c, next);
+		return await requirePaymentOrCookie(paymentMw, config.pattern)(c, next);
 	};
 }

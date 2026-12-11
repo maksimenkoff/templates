@@ -201,7 +201,11 @@ app.use("*", async (c, next) => {
 				// This is a new payment - generate JWT cookie
 				// Note: This runs after payment verification but BEFORE settlement.
 				// We'll check if settlement succeeded before actually using the token.
-				jwtToken = await generateJWT(c.env.JWT_SECRET, 3600);
+				jwtToken = await generateJWT(
+					c.env.JWT_SECRET,
+					3600,
+					protectedConfig.pattern
+				);
 			}
 
 			// Do nothing here - we'll proxy after middleware returns

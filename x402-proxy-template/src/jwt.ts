@@ -7,6 +7,7 @@ export interface JWTPayload {
 	paid: boolean; // indicates payment was verified
 	iat: number; // issued at (seconds since epoch)
 	exp: number; // expires at (seconds since epoch)
+	pattern?: string; // protected route pattern the payment was made for
 }
 
 /**
@@ -72,11 +73,13 @@ async function importSecretKey(secret: string): Promise<CryptoKey> {
  * Generate a JWT token
  * @param secret - The secret key for signing
  * @param expiresInSeconds - Token validity duration (default: 3600 = 1 hour)
+ * @param pattern - Protected route pattern the payment was made for
  * @returns JWT token string
  */
 export async function generateJWT(
 	secret: string,
-	expiresInSeconds: number = 3600
+	expiresInSeconds: number = 3600,
+	pattern?: string
 ): Promise<string> {
 	const now = Math.floor(Date.now() / 1000);
 
@@ -91,6 +94,7 @@ export async function generateJWT(
 		paid: true,
 		iat: now,
 		exp: now + expiresInSeconds,
+		pattern,
 	};
 
 	// Encode header and payload
