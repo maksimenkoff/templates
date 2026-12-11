@@ -576,6 +576,35 @@ describe("Internal Sites Platform", () => {
 		expect(csp).not.toContain("allow-same-origin");
 	});
 
+	it("sandboxes path-based SVG and XML responses too", async () => {
+		const svg =
+			'<svg xmlns="http://www.w3.org/2000/svg"><script>parent</script></svg>';
+		for (const [path, type] of [
+			["/sites/test-site/logo.svg", "image/svg+xml"],
+			["/sites/test-site/feed.xml", "application/xml"],
+		]) {
+			const mockDispatcher = {
+				get() {
+					return {
+						fetch: async () =>
+							new Response(svg, { headers: { "content-type": type } }),
+					};
+				},
+			};
+			const request = new Request(
+				`https://my-worker.my-account.workers.dev${path}`,
+			);
+			const workerEnv = { ...env, dispatcher: mockDispatcher };
+			const ctx = createAccessContext();
+			const response = await app.fetch(request, workerEnv, ctx);
+			await waitOnExecutionContext(ctx);
+
+			const csp = response.headers.get("content-security-policy") ?? "";
+			expect(csp).toContain("sandbox");
+			expect(csp).not.toContain("allow-same-origin");
+		}
+	});
+
 	// ── Origin protection ───────────────────────────────────────────────
 
 	it("rejects a POST with an opaque browser origin and no Referer", async () => {

@@ -503,7 +503,11 @@ async function responseForSite(
 		pathname.endsWith(".htm");
 
 	if (!looksLikeHtml) {
-		return response;
+		// SVG, XML and XHTML run script too; keep every preview response sandboxed.
+		const sandboxed = new Response(response.body, response);
+		sandboxed.headers.set("content-security-policy", PREVIEW_CSP);
+		sandboxed.headers.set("x-content-type-options", "nosniff");
+		return sandboxed;
 	}
 
 	const html = await response.text();
@@ -522,10 +526,7 @@ async function responseForSite(
 	// Path-based previews share a hostname with the management UI. Give the
 	// uploaded document an opaque origin while preserving common static-page
 	// features. In particular, never add allow-same-origin here.
-	headers.set(
-		"content-security-policy",
-		"sandbox allow-downloads allow-forms allow-modals allow-popups allow-presentation allow-scripts",
-	);
+	headers.set("content-security-policy", PREVIEW_CSP);
 
 	return new Response(rewrittenHtml, {
 		status: response.status,
@@ -533,6 +534,9 @@ async function responseForSite(
 		headers,
 	});
 }
+
+const PREVIEW_CSP =
+	"sandbox allow-downloads allow-forms allow-modals allow-popups allow-presentation allow-scripts";
 
 function rewritePathBasedAssetUrls(html: string, slug: string): string {
 	const prefix = `/sites/${slug}`;
